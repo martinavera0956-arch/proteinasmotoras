@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Proteínas Motoras — Kinesina & Dineína</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Playfair+Display:wght@400;700&display=swap');
+
+  :root {
+    --bg: #030a0f;
+    --panel: #060e16;
+    --kinesin-body: #00e5ff;
+    --kinesin-leg: #00b4cc;
+    --kinesin-cargo: #ff6b35;
+    --dynein-body: #b388ff;
+    --dynein-leg: #7c4dff;
+    --dynein-cargo: #ffab40;
+    --mt-plus: #1de9b6;
+    --mt-minus: #ef5350;
+    --mt-body: #1a3a4a;
+    --mt-stripe: #0d2535;
+    --label: #8fafc0;
+    --accent: #00e5ff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Space Mono', monospace;
+    color: #cdd9e1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* Starfield background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, #ffffff22, transparent),
+      radial-gradient(1px 1px at 30% 60%, #ffffff15, transparent),
+      radial-gradient(1px 1px at 70% 10%, #ffffff18, transparent),
+      radial-gradient(1px 1px at 90% 80%, #ffffff12, transparent),
+      radial-gradient(1px 1px at 50% 90%, #ffffff20, transparent),
+      radial-gradient(1px 1px at 15% 75%, #ffffff10, transparent),
+      radial-gradient(1px 1px at 85% 40%, #ffffff16, transparent);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding: 40px 20px 10px;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.6rem, 4vw, 2.8rem);
+    letter-spacing: 0.04em;
+    background: linear-gradient(135deg, var(--kinesin-body) 0%, #fff 40%, var(--dynein-body) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    color: var(--label);
+    text-transform: uppercase;
+  }
+
+  .scene-wrapper {
+    position: relative;
+    z-index: 2;
+    width: min(900px, 96vw);
+    margin: 30px auto 0;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    border-radius: 16px;
+    border: 1px solid #0d2535;
+    box-shadow: 0 0 60px #00e5ff18, 0 0 20px #00000080;
+    background: var(--panel);
+  }
+
+  .legend {
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 20px auto;
+    width: min(900px, 96vw);
+    position: relative;
+    z-index: 2;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #060e16cc;
+    border: 1px solid #0d2535;
+    border-radius: 8px;
+    padding: 10px 18px;
+  }
+
+  .legend-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .legend-text { font-size: 0.68rem; line-height: 1.5; }
+  .legend-text strong { display: block; font-size: 0.78rem; margin-bottom: 2px; }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: min(900px, 96vw);
+    margin: 0 auto 40px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .info-card {
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 18px 22px;
+    border: 1px solid #0d2535;
+  }
+
+  .info-card h3 {
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .info-card p { font-size: 0.65rem; color: var(--label); line-height: 1.7; }
+
+  .kinesin-card h3 { color: var(--kinesin-body); }
+  .dynein-card h3 { color: var(--dynein-body); }
+
+  .step-indicator {
+    font-size: 0.62rem;
+    color: var(--label);
+    letter-spacing: 0.1em;
+    text-align: center;
+    margin-top: 8px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin: 16px 0;
+    position: relative;
+    z-index: 2;
+  }
+
+  button {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    background: #0d2535;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 8px 20px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  button:hover {
+    background: var(--accent);
+    color: var(--bg);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Proteínas Motoras del Citoesqueleto</h1>
+  <p class="subtitle">Kinesina · Microtúbulo · Dineína · Transporte Intracelular</p>
+</header>
+
+<div class="scene-wrapper">
+  <canvas id="c"></canvas>
+  <p class="step-indicator" id="stepInfo">Simulando ciclo ATP → ADP + Pi</p>
+</div>
+
+<div class="controls">
+  <button id="btnPause">⏸ Pausar</button>
+  <button id="btnSpeed">⚡ Velocidad ×2</button>
+</div>
+
+<div class="legend">
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#00e5ff; box-shadow: 0 0 8px #00e5ff;"></div>
+    <div class="legend-text">
+      <strong style="color:#00e5ff">Kinesina II</strong>
+      Extremo − → + (anterograde)<br>Transporta orgánulos al polo +
+    </div>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#b388ff; box-shadow: 0 0 8px #b388ff;"></div>
+    <div class="legend-text">
+      <strong style="color:#b388ff">Dineína citoplásmica</strong>
+      Extremo + → − (retrograde)<br>Transporta carga al polo −
+    </div>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#1de9b6; width:28px; border-radius:2px;"></div>
+    <div class="legend-text">
+      <strong style="color:#1de9b6">Microtúbulo</strong>
+      Dímeros α/β tubulina · 25 nm diámetro
+    </div>
+  </div>
+</div>
+
+<div class="info-grid">
+  <div class="info-card kinesin-card">
+    <h3>⟶ Kinesina</h3>
+    <p>Motor molecular que se mueve en dirección anterógrada (polo − → polo +).</p>
+  </div>
+  <div class="info-card dynein-card">
+    <h3>⟵ Dineína</h3>
+    <p>Motor molecular que se mueve en dirección retrógrada (polo + → polo −).</p>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+// --- Responsive sizing ---
+function resize() {
+  const wrapper = canvas.parentElement;
+  const W = wrapper.clientWidth;
+  const H = Math.round(W * 0.52);
+  canvas.width = W;
+  canvas.height = H;
+}
+resize();
+window.addEventListener('resize', () => { resize(); });
+
+// --- State ---
+let paused = false;
+let speedMult = 1;
+let t = 0; // global time in frames
+
+// Microtubule params
+function getMT() {
+  const W = canvas.width, H = canvas.height;
+  return {
+    y: H / 2,
+    x0: W * 0.05,
+    x1: W * 0.95,
+    radius: H * 0.045,
+    segW: W * 0.035,
+  };
+}
+
+// --- Drawing helpers ---
+function drawMicrotubule(mt) {
+  const { y, x0, x1, radius, segW } = mt;
+  const W = canvas.width;
+
+  // Outer tube glow
+  const grad = ctx.createLinearGradient(x0, y - radius, x0, y + radius);
+  grad.addColorStop(0, '#1a4a5a');
+  grad.addColorStop(0.3, '#0d7a8a');
+  grad.addColorStop(0.5, '#0a9aaa');
+  grad.addColorStop(0.7, '#0d7a8a');
+  grad.addColorStop(1, '#0a2535');
+
+  ctx.beginPath();
+  ctx.roundRect(x0, y - radius, x1 - x0, radius * 2, radius);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Tubulin dimer segments (alternating α/β)
+  const numSegs = Math.floor((x1 - x0) / segW);
+  for (let i = 0; i < numSegs; i++) {
+    const sx = x0 + i * segW;
+    const isAlpha = i % 2 === 0;
+    ctx.beginPath();
+    ctx.roundRect(sx + 1, y - radius + 2, segW - 2, radius * 2 - 4, 3);
+    ctx.fillStyle = isAlpha ? 'rgba(0,200,180,0.12)' : 'rgba(0,140,160,0.08)';
+    ctx.fill();
+    // Dividing line
+    ctx.beginPath();
+    ctx.moveTo(sx, y - radius + 4);
+    ctx.lineTo(sx, y + radius - 4);
+    ctx.strokeStyle = 'rgba(0,230,210,0.18)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+
+  // Highlight stripe
+  const hl = ctx.createLinearGradient(x0, y - radius, x0, y - radius * 0.3);
+  hl.addColorStop(0, 'rgba(255,255,255,0.08)');
+  hl.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.beginPath();
+  ctx.roundRect(x0, y - radius, x1 - x0, radius * 0.7, radius);
+  ctx.fillStyle = hl;
+  ctx.fill();
+
+  // Pole labels
+  const fs = Math.max(10, W * 0.016);
+  ctx.font = `bold ${fs}px Space Mono, monospace`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ef5350';
+  ctx.shadowColor = '#ef5350';
+  ctx.shadowBlur = 8;
+  ctx.fillText('– polo', x0 - W*0.035, y + 1);
+  ctx.fillStyle = '#1de9b6';
+  ctx.shadowColor = '#1de9b6';
+  ctx.fillText('+ polo', x1 + W*0.035, y + 1);
+  ctx.shadowBlur = 0;
+}
+
+// --- Motor proteins ---
+class Kinesin {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = 0; // 0..1 along MT
+    this.stepPhase = 0; // 0..1 within a step
+    this.stepIndex = 0;
+    this.legSwing = 0;
+  }
+
+  update(dt) {
+    this.stepPhase += dt * 0.006 * speedMult;
+    if (this.stepPhase >= 1) {
+      this.stepPhase -= 1;
+      this.stepIndex++;
+      this.legSwing = 1 - this.legSwing;
+    }
+    // Move rightward (+)
+    const totalSteps = 28;
+    this.x = (this.stepIndex + this.stepPhase) / totalSteps % 1;
+  }
+
+  draw(mt) {
+    const W = canvas.width;
+    const { y, x0, x1, radius } = mt;
+    const cx = x0 + this.x * (x1 - x0);
+    const bodyR = radius * 1.1;
+    const legLen = radius * 1.6;
+    const legSpread = radius * 0.8;
+    const phase = this.stepPhase;
+
+    // Two legs (walking animation)
+    const leg1Y = legLen * (this.legSwing === 0 ? (0.5 + 0.5 * Math.sin(Math.PI * phase)) : 1);
+    const leg2Y = legLen * (this.legSwing === 1 ? (0.5 + 0.5 * Math.sin(Math.PI * phase)) : 1);
+    const leg1X = this.legSwing === 0 ? legSpread * 0.3 : legSpread;
+    const leg2X = this.legSwing === 1 ? legSpread * 0.3 : legSpread;
+
+    // Leg 1 (left)
+    ctx.beginPath();
+    ctx.moveTo(cx - legSpread * 0.2, y - radius - 2);
+    ctx.quadraticCurveTo(cx - leg1X * 0.8, y - radius - leg1Y * 0.6, cx - legSpread * 0.5, y - radius + 4);
+    ctx.strokeStyle = '#00b4cc';
+    ctx.lineWidth = W * 0.006;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Leg 2 (right)
+    ctx.beginPath();
+    ctx.moveTo(cx + legSpread * 0.2, y - radius - 2);
+    ctx.quadraticCurveTo(cx + leg2X * 0.8, y - radius - leg2Y * 0.6, cx + legSpread * 0.5, y - radius + 4);
+    ctx.strokeStyle = '#00b4cc';
+    ctx.lineWidth = W * 0.006;
+    ctx.stroke();
+
+    // Body (coiled-coil stalk + head domains)
+    // Stalk
+    ctx.beginPath();
+    ctx.moveTo(cx, y - radius - legLen * 0.15);
+    ctx.lineTo(cx, y - radius - legLen * 0.9);
+    ctx.strokeStyle = '#00c8dd';
+    ctx.lineWidth = W * 0.007;
+    ctx.stroke();
+
+    // Cargo vesicle
+    const cargoY = y - radius - legLen * 1.45;
+    const cargoR = radius * 1.3;
+    const cargoGrad = ctx.createRadialGradient(cx - cargoR*0.3, cargoY - cargoR*0.3, 0, cx, cargoY, cargoR);
+    cargoGrad.addColorStop(0, '#ff9060');
+    cargoGrad.addColorStop(0.6, '#ff6b35');
+    cargoGrad.addColorStop(1, '#cc3000');
+    ctx.beginPath();
+    ctx.arc(cx, cargoY, cargoR, 0, Math.PI * 2);
+    ctx.fillStyle = cargoGrad;
+    ctx.shadowColor = '#ff6b35';
+    ctx.shadowBlur = W * 0.015;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Head domains (two blue globes at feet)
+    [-legSpread * 0.5, legSpread * 0.5].forEach(dx => {
+      const hg = ctx.createRadialGradient(cx+dx, y-radius+2, 0, cx+dx, y-radius+4, radius*0.55);
+      hg.addColorStop(0, '#80f0ff');
+      hg.addColorStop(1, '#006a8a');
+      ctx.beginPath();
+      ctx.arc(cx + dx, y - radius + 4, radius * 0.55, 0, Math.PI * 2);
+      ctx.fillStyle = hg;
+      ctx.shadowColor = '#00e5ff';
+      ctx.shadowBlur = W * 0.012;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    });
+
+    // Label
+    const lfs = Math.max(9, W * 0.014);
+    ctx.font = `bold ${lfs}px Space Mono, monospace`;
+    ctx.fillStyle = '#00e5ff';
+    ctx.textAlign = 'center';
+    ctx.fillText('Kinesina', cx, y - radius - legLen * 1.45 - radius * 1.3 - W*0.012);
+
+    // ATP bubble
+    if (phase < 0.25) {
+      const alpha = 1 - phase / 0.25;
+      ctx.beginPath();
+      ctx.arc(cx + legSpread * 0.6, y - radius - legLen * 0.3, radius * 0.4, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(100, 255, 200, ${alpha * 0.7})`;
+      ctx.fill();
+      ctx.font = `${Math.max(7, W*0.011)}px Space Mono`;
+      ctx.fillStyle = `rgba(0,50,40,${alpha})`;
+      ctx.fillText('ATP', cx + legSpread * 0.6, y - radius - legLen * 0.3 + 3);
+    }
+  }
+}
+
+class Dynein {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = 1;
+    this.stepPhase = 0;
+    this.stepIndex = 0;
+    this.legSwing = 0;
+  }
+
+  update(dt) {
+    this.stepPhase += dt * 0.005 * speedMult;
+    if (this.stepPhase >= 1) {
+      this.stepPhase -= 1;
+      this.stepIndex++;
+      this.legSwing = 1 - this.legSwing;
+    }
+    const totalSteps = 28;
+    this.x = 1 - (this.stepIndex + this.stepPhase) / totalSteps % 1;
+  }
+
+  draw(mt) {
+    const W = canvas.width;
+    const { y, x0, x1, radius } = mt;
+    const cx = x0 + this.x * (x1 - x0);
+    const legLen = radius * 1.7;
+    const legSpread = radius * 0.9;
+    const phase = this.stepPhase;
+
+    // Dynein legs (below MT — different side)
+    const leg1Y = legLen * (this.legSwing === 0 ? (0.5 + 0.5 * Math.sin(Math.PI * phase)) : 1);
+    const leg2Y = legLen * (this.legSwing === 1 ? (0.5 + 0.5 * Math.sin(Math.PI * phase)) : 1);
+
+    ctx.beginPath();
+    ctx.moveTo(cx - legSpread * 0.2, y + radius + 2);
+    ctx.quadraticCurveTo(cx - legSpread * 0.9, y + radius + leg1Y * 0.6, cx - legSpread * 0.5, y + radius - 4);
+    ctx.strokeStyle = '#7c4dff';
+    ctx.lineWidth = W * 0.006;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(cx + legSpread * 0.2, y + radius + 2);
+    ctx.quadraticCurveTo(cx + legSpread * 0.9, y + radius + leg2Y * 0.6, cx + legSpread * 0.5, y + radius - 4);
+    ctx.strokeStyle = '#7c4dff';
+    ctx.lineWidth = W * 0.006;
+    ctx.stroke();
+
+    // Stalk (tail domain)
+    ctx.beginPath();
+    ctx.moveTo(cx, y + radius + legLen * 0.12);
+    ctx.lineTo(cx, y + radius + legLen * 0.95);
+    ctx.strokeStyle = '#a070ff';
+    ctx.lineWidth = W * 0.007;
+    ctx.stroke();
+
+    // Cargo
+    const cargoY = y + radius + legLen * 1.45;
+    const cargoR = radius * 1.2;
+    const cargoGrad = ctx.createRadialGradient(cx - cargoR*0.3, cargoY - cargoR*0.3, 0, cx, cargoY, cargoR);
+    cargoGrad.addColorStop(0, '#ffd080');
+    cargoGrad.addColorStop(0.6, '#ffab40');
+    cargoGrad.addColorStop(1, '#cc6600');
+    ctx.beginPath();
+    ctx.arc(cx, cargoY, cargoR, 0, Math.PI * 2);
+    ctx.fillStyle = cargoGrad;
+    ctx.shadowColor = '#ffab40';
+    ctx.shadowBlur = W * 0.013;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Head domains (motor rings - dynein has a ring-like AAA+ structure)
+    [-legSpread * 0.5, legSpread * 0.5].forEach(dx => {
+      const hg = ctx.createRadialGradient(cx+dx, y+radius-2, 0, cx+dx, y+radius-4, radius*0.6);
+      hg.addColorStop(0, '#d0a0ff');
+      hg.addColorStop(1, '#4a1090');
+      ctx.beginPath();
+      ctx.arc(cx + dx, y + radius - 4, radius * 0.6, 0, Math.PI * 2);
+      ctx.fillStyle = hg;
+      ctx.shadowColor = '#b388ff';
+      ctx.shadowBlur = W * 0.012;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    });
+
+    // Label
+    const lfs = Math.max(9, W * 0.014);
+    ctx.font = `bold ${lfs}px Space Mono, monospace`;
+    ctx.fillStyle = '#b388ff';
+    ctx.textAlign = 'center';
+    ctx.fillText('Dineína', cx, y + radius + legLen * 1.45 + radius * 1.2 + W * 0.018);
+
+    // ATP bubble
+    if (phase < 0.25) {
+      const alpha = 1 - phase / 0.25;
+      ctx.beginPath();
+      ctx.arc(cx - legSpread * 0.6, y + radius + legLen * 0.3, radius * 0.4, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(200, 150, 255, ${alpha * 0.7})`;
+      ctx.fill();
+      ctx.font = `${Math.max(7, W*0.011)}px Space Mono`;
+      ctx.fillStyle = `rgba(30,0,60,${alpha})`;
+      ctx.fillText('ATP', cx - legSpread * 0.6, y + radius + legLen * 0.3 + 3);
+    }
+  }
+}
+
+// --- Arrow indicators ---
+function drawDirectionArrow(mt, x, dir, color, label) {
+  const W = canvas.width;
+  const { y, x0, x1, radius } = mt;
+  const cx = x0 + x * (x1 - x0);
+  const arrW = W * 0.04;
+  const ay = y;
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = W * 0.004;
+  ctx.globalAlpha = 0.5;
+  ctx.beginPath();
+  if (dir > 0) {
+    ctx.moveTo(cx - arrW * 0.5, ay);
+    ctx.lineTo(cx + arrW * 0.5, ay);
+    ctx.moveTo(cx + arrW * 0.3, ay - arrW * 0.25);
+    ctx.lineTo(cx + arrW * 0.5, ay);
+    ctx.lineTo(cx + arrW * 0.3, ay + arrW * 0.25);
+  } else {
+    ctx.moveTo(cx + arrW * 0.5, ay);
+    ctx.lineTo(cx - arrW * 0.5, ay);
+    ctx.moveTo(cx - arrW * 0.3, ay - arrW * 0.25);
+    ctx.lineTo(cx - arrW * 0.5, ay);
+    ctx.lineTo(cx - arrW * 0.3, ay + arrW * 0.25);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+const kinesin = new Kinesin();
+const dynein = new Dynein();
+
+// --- Main loop ---
+let lastTime = 0;
+function loop(ts) {
+  const dt = Math.min(ts - lastTime, 50);
+  lastTime = ts;
+
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Background gradient
+  const bg = ctx.createRadialGradient(W*0.5, H*0.5, 0, W*0.5, H*0.5, W*0.6);
+  bg.addColorStop(0, '#060e16');
+  bg.addColorStop(1, '#020608');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const mt = getMT();
+
+  drawMicrotubule(mt);
+
+  if (!paused) {
+    kinesin.update(dt);
+    dynein.update(dt);
+    t++;
+  }
+
+  dynein.draw(mt);
+  kinesin.draw(mt);
+
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+
+// Controls
+document.getElementById('btnPause').addEventListener('click', function () {
+  paused = !paused;
+  this.textContent = paused ? '▶ Reanudar' : '⏸ Pausar';
+});
+
+let fast = false;
+document.getElementById('btnSpeed').addEventListener('click', function () {
+  fast = !fast;
+  speedMult = fast ? 2 : 1;
+  this.textContent = fast ? '🐢 Normal' : '⚡ Velocidad ×2';
+});
+
+// Step info
+setInterval(() => {
+  const steps = ['Ciclo ATP → ADP + Pi', 'Hidrólisis en dominio motor', 'Cambio conformacional → paso', 'Liberación de Pi → ADP', 'Unión nuevo ATP'];
+  document.getElementById('stepInfo').textContent = steps[Math.floor(t / 40) % steps.length];
+}, 800);
+</script>
+</body>
+</html>
